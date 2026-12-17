@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>海港夜景 · 找不同</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+    background:radial-gradient(1200px 700px at 50% -15%, #1b2b52 0%, #0a1226 45%, #04060e 100%);
+    color:#e8eefc;min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:14px 12px 24px;
+    user-select:none;-webkit-user-select:none;
+    overflow-x:hidden;
+  }
+  .app{width:100%;max-width:1080px;display:flex;flex-direction:column;gap:12px;}
+
+  .topbar{
+    display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;
+    justify-content:space-between;
+  }
+  h1{
+    margin:0;font-size:clamp(15px,2.5vw,21px);font-weight:700;letter-spacing:2px;
+    background:linear-gradient(92deg,#9fd0ff 0%,#ffe9a8 48%,#9fd0ff 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    white-space:nowrap;
+  }
+  .stats{display:flex;gap:8px;flex-wrap:wrap;}
+  .stat{
+    background:rgba(255,255,255,.055);
+    border:1px solid rgba(140,180,255,.18);
+    border-radius:999px;padding:6px 14px;font-size:13px;
+    color:#b9cbe8;letter-spacing:.5px;white-space:nowrap;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+  }
+  .stat b{color:#8fe3ff;font-variant-numeric:tabular-nums;font-weight:700;letter-spacing:1px;}
+  .controls{display:flex;gap:8px;}
+
+  .btn{
+    border:1px solid rgba(140,180,255,.28);
+    background:linear-gradient(180deg,rgba(60,90,160,.5),rgba(28,46,96,.55));
+    color:#dce8ff;padding:8px 18px;border-radius:10px;
+    font-size:14px;font-family:inherit;cursor:pointer;letter-spacing:1px;
+    transition:transform .12s,background .2s,box-shadow .2s;
+    box-shadow:0 4px 14px rgba(0,0,0,.35);
+  }
+  .btn:hover{background:linear-gradient(180deg,rgba(82,124,205,.68),rgba(40,70,140,.7));}
+  .btn:active{transform:translateY(1px) scale(.985);}
+  .btn-primary{
+    background:linear-gradient(180deg,#4b8fff,#2a5fd0);
+    border-color:rgba(150,200,255,.55);color:#fff;
+    box-shadow:0 6px 18px rgba(60,120,255,.35);
+  }
+  .btn-primary:hover{background:linear-gradient(180deg,#63a0ff,#3569dd);}
+
+  .board{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  @media (max-width:760px){ .board{grid-template-columns:1fr;gap:10px;} }
+
+  .stage{
+    position:relative;border-radius:14px;overflow:hidden;background:#04060f;
+    border:1px solid rgba(140,180,255,.18);
+    box-shadow:0 12px 34px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.03);
+  }
+  .stage canvas{
+    display:block;width:100%;aspect-ratio:520/400;height:auto;
+    touch-action:manipulation;cursor:crosshair;
+  }
+  .tag{
+    position:absolute;top:8px;left:8px;z-index:2;
+    font-size:11px;letter-spacing:1px;padding:3px 10px;border-radius:999px;
+    background:rgba(4,10,26,.55);color:#bcd6ff;
+    border:1px solid rgba(255,255,255,.13);
+    backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+    pointer-events:none;
+  }
+  @keyframes shake{
+    0%,100%{transform:translateX(0);}
+    18%{transform:translateX(-6px);}
+    36%{transform:translateX(6px);}
+    54%{transform:translateX(-4px);}
+    72%{transform:translateX(4px);}
+  }
+  .stage.shake{animation:shake .36s ease;}
+
+  .tip{
+    margin:2px 0 0;text-align:center;font-size:12.5px;color:#7f96bb;letter-spacing:.6px;
+  }
+
+  .overlay{
+    position:fixed;inset:0;z-index:100;
+    display:flex;align-items:center;justify-content:center;padding:20px;
+    background:rgba(3,6,18,.75);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    opacity:0;pointer-events:none;transition:opacity .3s ease;
+  }
+  .overlay.show{opacity:1;pointer-events:auto;}
+  .card{
+    background:linear-gradient(160deg,rgba(32,52,98,.96),rgba(11,19,42,.98));
+    border:1px solid rgba(130,180,255,.35);
+    border-radius:20px;padding:30px 34px;text-align:center;
+    box-shadow:0 26px 64px rgba(0,0,0,.65), inset 0 0 50px rgba(80,140,255,.09);
+    transform:scale(.88);transition:transform .38s cubic-bezier(.2,1.4,.5,1);
+    max-width:340px;
+  }
+  .overlay.show .card{transform:scale(1);}
+  .card-icon{font-size:42px;line-height:1;margin-bottom:8px;}
+  .card h2{margin:0 0 8px;font-size:21px;letter-spacing:2px;color:#ffe9a8;}
+  .card p{margin:5px 0;font-size:14px;color:#a9bcd8;letter-spacing:.5px;}
+  .time-line{font-size:15px !important;color:#dce8ff !important;margin-top:12px !important;}
+  .time-line b{color:#8fe3ff;font-size:19px;font-variant-numeric:tabular-nums;letter-spacing:1px;}
+  .card .btn{margin-top:20px;padding:10px 26px;}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="topbar">
+    <h1>🌙 海港夜景 · 找不同</h1>
+    <div class="stats">
+      <div class="stat">已找到 <b id="found">0/7</b></div>
+      <div class="stat">用时 <b id="time">00:00</b></div>
+    </div>
+    <div class="controls">
+      <button class="btn" id="btnHint">提示</button>
+      <button class="btn btn-primary" id="btnRestart">重新开始</button>
+    </div>
+  </header>
+
+  <div class="board" id="board">
+    <div class="stage" id="stageL">
+      <span class="tag">左图</span>
+      <canvas id="cvL"></canvas>
+    </div>
+    <div class="stage" id="stageR">
+      <span class="tag">右图</span>
+      <canvas id="cvR"></canvas>
+    </div>
+  </div>
+
+  <p class="tip">点击任意一幅图中的不同之处即可标记 · 共 7 处不同</p>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="card">
+    <div class="card-icon">🎉</div>
+    <h2>关卡完成！</h2>
+    <p>你找到了全部 7 处不同</p>
+    <p class="time-line">用时 <b id="finalTime">00:00</b></p>
+    <button class="btn btn-primary" id="btnAgain">再玩一次</button>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ==================== 基础常量 ==================== */
+const W = 520, H = 400;          // 逻辑坐标系
+const HORIZON = 246;             // 地平线
+
+/* ==================== 伪随机 ==================== */
+function mulberry32(a){
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+const rand = mulberry32(20240607);
+
+/* ==================== 预生成数据 ==================== */
+const MOON = { x: 420, y: 70, r: 31 };
+
+// 星星（避开月亮与"特殊星"位置）
+const STARS = [];
+(function(){
+  const palette = ['#ffffff', '#dbe8ff', '#ffe9c9', '#cfe4ff', '#e9f1ff'];
+  for (let i = 0; i < 110; i++){
+    const x = rand() * W;
+    const y = rand() * (HORIZON - 14);
+    if (Math.hypot(x - MOON.x, y - MOON.y) < 54) continue;
+    if (Math.hypot(x - 150, y - 62) < 36) continue;   // 给特殊星留白
+    STARS.push({
+      x: x, y: y,
+      r: 0.45 + rand() * 1.25,
+      a: 0.28 + rand() * 0.62,
+      c: palette[Math.floor(rand() * palette.length)]
+    });
+  }
+})();
+
+// 水面波纹
+const WAVES = [];
+(function(){
+  for (let i = 0; i < 170; i++){
+    const y = HORIZON + 4 + rand() * (H - HORIZON - 8);
+    const x = rand() * W;
+    const len = 7 + rand() * 42;
+    WAVES.push({
+      x: x, y: y, len: len,
+      a: (0.025 + rand() * 0.075).toFixed(3),
+      w: 0.8 + rand() * 0.9
+    });
+  }
+})();
+
+// 远景建筑
+const BUILDINGS = [
+  { x: 196, w: 34, top: 202 },
+  { x: 234, w: 26, top: 180 },
+  { x: 264, w: 40, top: 198 },
+  { x: 308, w: 34, top: 170 },   // ← 索引 3，右图会高 22px
+  { x: 346, w: 30, top: 192 },
+  { x: 380, w: 28, top: 206 }
+];
+
+/* ==================== 7 处不同 ==================== */
+const DIFFS = [
+  { x: 65,  y: 108, hitR: 30, markR: 19, found: false },  // 灯塔灯光颜色
+  { x: 150, y: 62,  hitR: 26, markR: 16, found: false },  // 多出一颗亮星
+  { x: 300, y: 286, hitR: 44, markR: 26, found: false },  // 船帆颜色
+  { x: 200, y: 344, hitR: 30, markR: 19, found: false },  // 浮标
+  { x: 262, y: 74,  hitR: 26, markR: 16, found: false },  // 飞鸟数量
+  { x: 325, y: 156, hitR: 28, markR: 19, found: false },  // 建筑高度
+  { x: 420, y: 330, hitR: 34, markR: 21, found: false }   // 月亮倒影
+];
+
+/* ==================== 场景绘制 ==================== */
+function drawSky(ctx){
+  const g = ctx.createLinearGradient(0, 0, 0, HORIZON);
+  g.addColorStop(0.00, '#03061a');
+  g.addColorStop(0.28, '#081633');
+  g.addColorStop(0.56, '#12305e');
+  g.addColorStop(0.82, '#27508a');
+  g.addColorStop(1.00, '#3f719f');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, HORIZON + 6);
+
+  // 银河辉光
+  const n = ctx.createRadialGradient(160, 72, 0, 160, 72, 250);
+  n.addColorStop(0.00, 'rgba(90,140,255,0.13)');
+  n.addColorStop(0.50, 'rgba(90,140,255,0.045)');
+  n.addColorStop(1.00, 'rgba(90,140,255,0)');
+  ctx.fillStyle = n;
+  ctx.fillRect(0, 0, W, HORIZON);
+}
+
+function drawBigStar(ctx, x, y, r){
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r * 7);
+  g.addColorStop(0.00, 'rgba(255,255,240,0.85)');
+  g.addColorStop(0.30, 'rgba(200,225,255,0.28)');
+  g.addColorStop(1.00, 'rgba(200,225,255,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, r * 7, 0, Math.PI * 2); ctx.fill();
+
+  ctx.strokeStyle = 'rgba(255,255,240,0.55)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x - r * 5, y); ctx.lineTo(x + r * 5, y);
+  ctx.moveTo(x, y - r * 5); ctx.lineTo(x, y + r * 5);
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+}
+
+function drawStars(ctx, right){
+  for (let i = 0; i < STARS.length; i++){
+    const s = STARS[i];
+    ctx.globalAlpha = s.a;
+    ctx.fillStyle = s.c;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // 差异：左图多一颗明亮的大星星
+  if (!right) drawBigStar(ctx, 150, 62, 2.5);
+}
+
+function drawMoon(ctx){
+  const x = MOON.x, y = MOON.y, r = MOON.r;
+
+  // 光晕
+  let g = ctx.createRadialGradient(x, y, r * 0.45, x, y, r * 3.6);
+  g.addColorStop(0.00, 'rgba(255,247,214,0.55)');
+  g.addColorStop(0.22, 'rgba(255,240,180,0.22)');
+  g.addColorStop(0.55, 'rgba(255,235,170,0.07)');
+  g.addColorStop(1.00, 'rgba(255,235,170,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, r * 3.6, 0, Math.PI * 2); ctx.fill();
+
+  // 月面
+  g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.08, x, y, r);
+  g.addColorStop(0.00, '#fffdf0');
+  g.addColorStop(0.55, '#f7eecb');
+  g.addColorStop(1.00, '#d6c795');
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = g; ctx.fill();
+
+  // 环形山
+  ctx.fillStyle = 'rgba(186,170,124,0.42)';
+  const craters = [[-9,-9,6],[7,4,8],[-4,11,4.5],[12,-13,4]];
+  for (let i = 0; i < craters.length; i++){
+    const c = craters[i];
+    ctx.beginPath(); ctx.arc(x + c[0], y + c[1], c[2], 0, Math.PI * 2); ctx.fill();
+  }
+
+  // 边缘光
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255,255,235,0.55)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+}
+
+function drawWater(ctx){
+  const g = ctx.createLinearGradient(0, HORIZON, 0, H);
+  g.addColorStop(0.00, '#2a4a76');
+  g.addColorStop(0.14, '#1a3760');
+  g.addColorStop(0.50, '#0e2244');
+  g.addColorStop(1.00, '#04101f');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, HORIZON, W, H - HORIZON);
+
+  // 地平线辉光
+  const hg = ctx.createLinearGradient(0, HORIZON, 0, HORIZON + 22);
+  hg.addColorStop(0, 'rgba(150,200,255,0.36)');
+  hg.addColorStop(1, 'rgba(150,200,255,0)');
+  ctx.fillStyle = hg;
+  ctx.fillRect(0, HORIZON, W, 22);
+}
+
+function drawWaves(ctx){
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (let i = 0; i < WAVES.length; i++){
+    const v = WAVES[i];
+    ctx.beginPath();
+    ctx.moveTo(v.x, v.y);
+    ctx.quadraticCurveTo(v.x + v.len / 2, v.y - 1.6, v.x + v.len, v.y);
+    ctx.strokeStyle = 'rgba(150,190,240,' + v.a + ')';
+    ctx.lineWidth = v.w;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawReflection(ctx, right){
+  const cx = MOON.x;
+  const n = right ? 26 : 12;   // 差异：右图倒影更长更亮
+  for (let i = 0; i < n; i++){
+    const t = i / 26;
+    const y = HORIZON + 4 + i * 5.6;
+    const halfW = 6 + t * 34 + Math.abs(Math.sin(i * 1.7)) * 8;
+    const halfH = 1.4 + t * 2.2;
+    const alpha = Math.max(0.05, 0.62 * (1 - i / 30));
+    ctx.beginPath();
+    ctx.ellipse(cx + Math.sin(i * 2.1) * 5, y, halfW, halfH, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,240,190,' + alpha.toFixed(3) + ')';
+    ctx.fill();
+  }
+}
+
+function drawBuildings(ctx, right){
+  const baseY = HORIZON;
+  for (let i = 0; i < BUILDINGS.length; i++){
+    const b = BUILDINGS[i];
+    // 差异：索引 3 的建筑在右图更高
+    const top = (right && i === 3) ? (b.top - 22) : b.top;
+
+    const g = ctx.createLinearGradient(0, top, 0, baseY);
+    g.addColorStop(0, '#17253f');
+    g.addColorStop(1, '#0a1428');
+    ctx.fillStyle = g;
+    ctx.fillRect(b.x, top, b.w, baseY - top);
+
+    // 顶部高光
+    ctx.fillStyle = 'rgba(130,170,230,0.28)';
+    ctx.fillRect(b.x, top, b.w, 1.6);
+
+    // 窗户
+    for (let wy = top + 9; wy < baseY - 10; wy += 12){
+      for (let wx = b.x + 7; wx < b.x + b.w - 6; wx += 11){
+        const s = Math.abs(Math.sin(wx * 12.9898 + wy * 78.233) * 43758.5453) % 1;
+        if (s > 0.55){
+          ctx.fillStyle = 'rgba(255,214,130,0.88)';
+          ctx.fillRect(wx, wy, 5, 6);
+        } else {
+          ctx.fillStyle = 'rgba(30,46,76,0.9)';
+          ctx.fillRect(wx, wy, 5, 6);
+        }
+      }
+    }
+  }
+}
+
+function drawLighthouse(ctx, right){
+  const cx = 65, baseY = HORIZON, topY = 120;
+  const lampColor = right ? '#7dffe4' : '#ffd979';
+  const lampRGBA  = right ? 'rgba(125,255,228,' : 'rgba(255,217,121,';
+
+  // 光束
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const bg = ctx.createLinearGradient(cx, 106, 500, 140);
+  bg.addColorStop(0.00, lampRGBA + '0.22)');
+  bg.addColorStop(0.55, lampRGBA + '0.05)');
+  bg.addColorStop(1.00, lampRGBA + '0)');
+  ctx.beginPath();
+  ctx.moveTo(cx, 106);
+  ctx.lineTo(520, 92);
+  ctx.lineTo(520, 192);
+  ctx.lineTo(cx, 111);
+  ctx.closePath();
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.restore();
+
+  // 塔身
+  const bw = 15, tw = 9;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx - bw, baseY);
+  ctx.lineTo(cx - tw, topY);
+  ctx.lineTo(cx + tw, topY);
+  ctx.lineTo(cx + bw, baseY);
+  ctx.closePath();
+  const tg = ctx.createLinearGradient(cx - bw, 0, cx + bw, 0);
+  tg.addColorStop(0.00, '#2e2b45');
+  tg.addColorStop(0.45, '#7a749c');
+  tg.addColorStop(1.00, '#d6d0f0');
+  ctx.fillStyle = tg;
+  ctx.fill();
+  ctx.clip();
+  // 红色条纹
+  ctx.fillStyle = 'rgba(190,62,72,0.88)';
+  ctx.fillRect(cx - 22, 158, 44, 13);
+  ctx.fillRect(cx - 22, 200, 44, 13);
+  ctx.restore();
+
+  // 平台
+  ctx.fillStyle = '#2a2640';
+  ctx.fillRect(cx - 14, 116, 28, 6);
+
+  // 灯室
+  ctx.fillStyle = '#231f36';
+  ctx.fillRect(cx - 9, 98, 18, 20);
+
+  // 屋顶
+  ctx.beginPath();
+  ctx.moveTo(cx - 12, 98);
+  ctx.lineTo(cx + 12, 98);
+  ctx.lineTo(cx, 80);
+  ctx.closePath();
+  ctx.fillStyle = '#2a2640';
+  ctx.fill();
+
+  // 灯光晕
+  const gg = ctx.createRadialGradient(cx, 108, 0, cx, 108, 36);
+  gg.addColorStop(0.00, lampRGBA + '0.60)');
+  gg.addColorStop(0.35, lampRGBA + '0.20)');
+  gg.addColorStop(1.00, lampRGBA + '0)');
+  ctx.fillStyle = gg;
+  ctx.beginPath(); ctx.arc(cx, 108, 36, 0, Math.PI * 2); ctx.fill();
+
+  // 灯泡
+  ctx.beginPath();
+  ctx.arc(cx, 108, 7.5, 0, Math.PI * 2);
+  ctx.fillStyle = lampColor;
+  ctx.fill();
+
+  // 底座
+  ctx.fillStyle = '#1c182c';
+  ctx.fillRect(cx - 19, baseY - 5, 38, 6);
+}
+
+function drawBird(ctx, x, y, s){
+  ctx.save();
+  ctx.strokeStyle = 'rgba(205,222,255,0.88)';
+  ctx.lineWidth = 1.9 * s;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x - 11 * s, y);
+  ctx.quadraticCurveTo(x - 5 * s, y - 8 * s, x, y - 1 * s);
+  ctx.quadraticCurveTo(x + 5 * s, y - 8 * s, x + 11 * s, y);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawBirds(ctx, right){
+  // 差异：左图有两只鸟，右图只有一只
+  if (!right) drawBird(ctx, 262, 74, 1);
+  drawBird(ctx, 296, 96, 0.82);
+}
+
+function drawBoat(ctx, right){
+  const cx = 300, wy = 314;   // 水线
+  const sailLight = right ? '#ef7c40' : '#f3eedd';
+  const sailDark  = right ? '#bd4a24' : '#c9c0a8';
+
+  // 倒影
+  ctx.save();
+  ctx.globalAlpha = 0.28;
+  ctx.fillStyle = '#03080f';
+  ctx.beginPath();
+  ctx.ellipse(cx + 4, wy + 24, 44, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // 桅杆
+  ctx.strokeStyle = '#3a3550';
+  ctx.lineWidth = 2.6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx, wy);
+  ctx.lineTo(cx, wy - 62);
+  ctx.stroke();
+
+  // 主帆（左）
+  ctx.beginPath();
+  ctx.moveTo(cx - 3, wy - 58);
+  ctx.lineTo(cx - 3, wy - 6);
+  ctx.lineTo(cx - 37, wy - 6);
+  ctx.closePath();
+  let sg = ctx.createLinearGradient(cx - 37, wy - 58, cx - 3, wy);
+  sg.addColorStop(0, sailLight);
+  sg.addColorStop(1, sailDark);
+  ctx.fillStyle = sg;
+  ctx.fill();
+
+  // 前帆（右）
+  ctx.beginPath();
+  ctx.moveTo(cx + 3, wy - 50);
+  ctx.lineTo(cx + 3, wy - 6);
+  ctx.lineTo(cx + 31, wy - 6);
+  ctx.closePath();
+  sg = ctx.createLinearGradient(cx + 3, wy - 50, cx + 31, wy);
+  sg.addColorStop(0, sailLight);
+  sg.addColorStop(1, sailDark);
+  ctx.fillStyle = sg;
+  ctx.fill();
+
+  // 帆骨
+  ctx.strokeStyle = 'rgba(40,30,50,0.25)';
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.moveTo(cx - 3, wy - 44); ctx.lineTo(cx - 24, wy - 12);
+  ctx.moveTo(cx - 3, wy - 28); ctx.lineTo(cx - 15, wy - 10);
+  ctx.stroke();
+
+  // 船体
+  ctx.beginPath();
+  ctx.moveTo(cx - 40, wy);
+  ctx.lineTo(cx + 44, wy);
+  ctx.lineTo(cx + 32, wy + 16);
+  ctx.lineTo(cx - 30, wy + 16);
+  ctx.closePath();
+  const hg = ctx.createLinearGradient(0, wy, 0, wy + 16);
+  hg.addColorStop(0, '#332a47');
+  hg.addColorStop(1, '#150f24');
+  ctx.fillStyle = hg;
+  ctx.fill();
+
+  // 船舷高光
+  ctx.beginPath();
+  ctx.moveTo(cx - 40, wy);
+  ctx.lineTo(cx + 44, wy);
+  ctx.strokeStyle = 'rgba(170,205,255,0.35)';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+}
+
+function drawBuoy(ctx, right){
+  // 差异：只有右图有浮标
+  if (!right) return;
+  const x = 200, y = 348;
+
+  // 水中倒影
+  ctx.save();
+  ctx.globalAlpha = 0.22;
+  ctx.fillStyle = '#c0392b';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 20, 9, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // 浮体
+  ctx.beginPath();
+  ctx.moveTo(x - 9, y);
+  ctx.lineTo(x + 9, y);
+  ctx.lineTo(x + 6, y + 12);
+  ctx.lineTo(x - 6, y + 12);
+  ctx.closePath();
+  ctx.fillStyle = '#c0392b';
+  ctx.fill();
+
+  // 白色横带
+  ctx.fillStyle = 'rgba(240,240,250,0.9)';
+  ctx.fillRect(x - 8.4, y + 3, 16.8, 3.4);
+
+  // 灯杆
+  ctx.fillStyle = '#e8e6f0';
+  ctx.fillRect(x - 2, y - 15, 4, 15);
+
+  // 灯光晕
+  const g = ctx.createRadialGradient(x, y - 17, 0, x, y - 17, 20);
+  g.addColorStop(0.00, 'rgba(255,110,110,0.55)');
+  g.addColorStop(0.45, 'rgba(255,110,110,0.16)');
+  g.addColorStop(1.00, 'rgba(255,110,110,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y - 17, 20, 0, Math.PI * 2); ctx.fill();
+
+  // 灯
+  ctx.beginPath();
+  ctx.arc(x, y - 17, 4.2, 0, Math.PI * 2);
+  ctx.fillStyle = '#ff6b6b';
+  ctx.fill();
+}
+
+function drawScene(ctx, right, w, h){
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  ctx.setTransform(w / W, 0, 0, h / H, 0, 0);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, W, H);
+  ctx.clip();
+
+  drawSky(ctx);
+  drawStars(ctx, right);
+  drawMoon(ctx);
+  drawWater(ctx);
+  drawWaves(ctx);
+  drawReflection(ctx, right);
+  drawBuildings(ctx, right);
+  drawLighthouse(ctx, right);
+  drawBirds(ctx, right);
+  drawBoat(ctx, right);
+  drawBuoy(ctx, right);
+
+  ctx.restore();
+}
+
+/* ==================== 画布与缓存 ==================== */
+const cvL = document.getElementById('cvL');
+const cvR = document.getElementById('cvR');
+const baseL = document.createElement('canvas');
+const baseR = document.createElement('canvas');
+
+function buildBase(){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const list = [[cvL, baseL, false], [cvR, baseR, true]];
+  for (let i = 0; i < list.length; i++){
+    const cv = list[i][0], base = list[i][1], right = list[i][2];
+    const rect = cv.getBoundingClientRect();
+    const w = Math.max(2, Math.round(rect.width * dpr));
+    const h = Math.max(2, Math.round(rect.height * dpr));
+    cv.width = w;  cv.height = h;
+    base.width = w; base.height = h;
+    drawScene(base.getContext('2d'), right, w, h);
+  }
+  renderAll();
+}
+
+/* ==================== 标记绘制 ==================== */
+function drawFoundMarker(ctx, d){
+  const r = d.markR;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(d.x, d.y, r, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.10)';
+  ctx.fill();
+
+  ctx.lineWidth = 5.5;
+  ctx.strokeStyle = 'rgba(0,0,0,0.32)';
+  ctx.stroke();
+
+  ctx.lineWidth = 3.2;
+  ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+  ctx.stroke();
+
+  ctx.lineWidth = 2.1;
+  ctx.strokeStyle = '#ff4d6d';
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawHintMarker(ctx, hint){
+  const now = performance.now();
+  const t = (now - hint.t0) / hint.dur;
+  const fade = Math.sin(Math.min(1, Math.max(0, t)) * Math.PI);
+  const pulse = 1 + 0.16 * Math.sin(now / 130);
+  const r = hint.r * pulse;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(hint.x, hint.y, r * 1.75, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(110,255,205,' + (0.30 * fade).toFixed(3) + ')';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(hint.x, hint.y, r, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(110,255,205,' + (0.95 * fade).toFixed(3) + ')';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(hint.x, hint.y, r, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(110,255,205,' + (0.10 * fade).toFixed(3) + ')';
+  ctx.fill();
+  ctx.restore();
+}
+
+/* ==================== 渲染 ==================== */
+function renderOne(cv, base){
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.drawImage(base, 0, 0);
+
+  ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+
+  for (let i = 0; i < DIFFS.length; i++){
+    if (DIFFS[i].found) drawFoundMarker(ctx, DIFFS[i]);
+  }
+  if (hint) drawHintMarker(ctx, hint);
+}
+
+function renderAll(){
+  renderOne(cvL, baseL);
+  renderOne(cvR, baseR);
+}
+
+/* ==================== 游戏状态 ==================== */
+let foundCount = 0;
+let startTime = 0;
+let elapsed = 0;
+let timerId = null;
+let running = false;
+let completed = false;
+let hint = null;
+
+const elFound = document.getElementById('found');
+const elTime = document.getElementById('time');
+const elFinal = document.getElementById('finalTime');
+const overlay = document.getElementById('overlay');
+const stageL = document.getElementById('stageL');
+const stageR = document.getElementById('stageR');
+
+function fmt(ms){
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+}
+
+function updateHUD(){
+  elFound.textContent = foundCount + '/' + DIFFS.length;
+  elTime.textContent = fmt(elapsed);
+}
+
+function stopTimer(){
+  if (timerId !== null){ clearInterval(timerId); timerId = null; }
+}
+
+function startTimer(){
+  stopTimer();
+  timerId = setInterval(function(){
+    if (!running) return;
+    elapsed = performance.now() - startTime;
+    elTime.textContent = fmt(elapsed);
+  }, 100);
+}
+
+/* ==================== 交互 ==================== */
+function checkHit(lx, ly, stageEl){
+  if (completed) return;
+
+  let best = -1, bestD = Infinity;
+  for (let i = 0; i < DIFFS.length; i++){
+    const d = DIFFS[i];
+    if (d.found) continue;
+    const dist = Math.hypot(lx - d.x, ly - d.y);
+    if (dist < d.hitR && dist < bestD){ bestD = dist; best = i; }
+  }
+
+  if (best >= 0){
+    DIFFS[best].found = true;
+    foundCount++;
+    hint = null;
+    renderAll();
+    updateHUD();
+    if (foundCount === DIFFS.length) finishGame();
+  } else {
+    // 未命中：轻微抖动反馈
+    stageEl.classList.remove('shake');
+    void stageEl.offsetWidth;
+    stageEl.classList.add('shake');
+  }
+}
+
+function bindCanvas(cv, stageEl){
+  cv.addEventListener('pointerdown', function(e){
+    e.preventDefault();
+    const rect = cv.getBoundingClientRect();
+    const lx = (e.clientX - rect.left) / rect.width * W;
+    const ly = (e.clientY - rect.top) / rect.height * H;
+    checkHit(lx, ly, stageEl);
+  }, { passive: false });
+}
+
+/* ==================== 提示 ==================== */
+let hintCooldown = false;
+
+function useHint(){
+  if (completed || hintCooldown) return;
+  const remaining = [];
+  for (let i = 0; i < DIFFS.length; i++){
+    if (!DIFFS[i].found) remaining.push(DIFFS[i]);
+  }
+  if (!remaining.length) return;
+
+  hintCooldown = true;
+  setTimeout(function(){ hintCooldown = false; }, 600);
+
+  const target = remaining[Math.floor(Math.random() * remaining.length)];
+  hint = { x: target.x, y: target.y, r: target.markR, t0: performance.now(), dur: 2400 };
+  requestAnimationFrame(hintTick);
+}
+
+function hintTick(){
+  if (!hint){ renderAll(); return; }
+  const t = (performance.now() - hint.t0) / hint.dur;
+  if (t >= 1){
+    hint = null;
+    renderAll();
+    return;
+  }
+  renderAll();
+  requestAnimationFrame(hintTick);
+}
+
+/* ==================== 结束 / 重置 ==================== */
+function finishGame(){
+  completed = true;
+  running = false;
+  stopTimer();
+  elapsed = performance.now() - startTime;
+  updateHUD();
+  elFinal.textContent = fmt(elapsed);
+  setTimeout(function(){
+    overlay.classList.add('show');
+  }, 340);
+}
+
+function resetGame(){
+  for (let i = 0; i < DIFFS.length; i++) DIFFS[i].found = false;
+  foundCount = 0;
+  completed = false;
+  hint = null;
+  elapsed = 0;
+  startTime = performance.now();
+  running = true;
+
+  overlay.classList.remove('show');
+  stageL.classList.remove('shake');
+  stageR.classList.remove('shake');
+
+  updateHUD();
+  renderAll();
+  startTimer();
+}
+
+/* ==================== 事件绑定 ==================== */
+bindCanvas(cvL, stageL);
+bindCanvas(cvR, stageR);
+
+document.getElementById('btnHint').addEventListener('click', useHint);
+document.getElementById('btnRestart').addEventListener('click', resetGame);
+document.getElementById('btnAgain').addEventListener('click', resetGame);
+
+let resizeTimer = null;
+function onResize(){
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(function(){
+    buildBase();
+    renderAll();
+  }, 110);
+}
+window.addEventListener('resize', onResize);
+window.addEventListener('orientationchange', onResize);
+
+/* ==================== 启动 ==================== */
+function init(){
+  buildBase();
+  resetGame();
+}
+
+if (document.readyState === 'complete'){
+  init();
+} else {
+  window.addEventListener('load', init);
+}
+
+})();
+</script>
+</body>
+</html>
